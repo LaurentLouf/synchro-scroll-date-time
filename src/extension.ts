@@ -51,8 +51,6 @@ function filterFilesCloseInTime(dateTimeReference: Date) {
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
-    let ignoreScrollTextEditor: string[] = [];
-
     // Use the console to output diagnostic information (console.log) and errors (console.error)
 
     // The command has been defined in the package.json file
@@ -114,13 +112,11 @@ export function activate(context: vscode.ExtensionContext) {
                 return;
             }
 
-            let otherDocument = otherTextEditor.document;
-
             // Search the line with the closest date/time to the first line of the editor where the scroll happened
             let closestLineIndex: number = -1;
             let closestLineTimeDifference = Infinity;
-            for (let iLine: number = 0; iLine < otherDocument.lineCount; iLine++) {
-                const line = otherDocument.lineAt(iLine);
+            for (let iLine: number = 0; iLine < otherTextEditor.document.lineCount; iLine++) {
+                const line = otherTextEditor.document.lineAt(iLine);
                 let dateTimeLine = extractDateTimeFromLogLine(line.text);
                 if (dateTimeLine !== null) {
                     if (Math.abs(dateTimeFirstLine.valueOf() - dateTimeLine.valueOf()) < closestLineTimeDifference) {
@@ -132,7 +128,6 @@ export function activate(context: vscode.ExtensionContext) {
 
             // If the search did yield something, scroll the current editor
             if (closestLineIndex !== -1) {
-                ignoreScrollTextEditor.push(otherTextEditor.document.fileName);
                 let positionStart = new vscode.Position(closestLineIndex, 0);
                 let positionEnd = new vscode.Position(closestLineIndex + (otherTextEditor.visibleRanges[0].end.line - otherTextEditor.visibleRanges[0].start.line), 0);
 
