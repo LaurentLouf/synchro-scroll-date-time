@@ -6,6 +6,8 @@ const path = require('node:path');
 
 const thresholdSameSessionMS = 5 * 60 * 1000; // 5 minutes
 
+let currentScrollTextEditorFileName: string;
+let clearCurrentScrollTextEditorTask: NodeJS.Timeout | null = null;
 
 function extractDateTimeFromFileName(stringWithDateTime: string) {
     const regexDateTime = new RegExp("(?<day>[0-9]{2})_(?<month>[0-9]{2})_(?<year>[0-9]{4})_(?<hour>[0-9]{2})_(?<minute>[0-9]{2})_(?<second>[0-9]{2})");
@@ -81,6 +83,21 @@ export function activate(context: vscode.ExtensionContext) {
         let dateTimeFirstLine = extractDateTimeFromLogLine(referenceDocument.lineAt(visibleRanges[0].start).text);
         let dateTimeLastLine = extractDateTimeFromLogLine(referenceDocument.lineAt(visibleRanges[0].end).text);
 
+        // Save the file name of the editor that produced the scroll event and launch a task to reset it at some point in the future
+        if (currentScrollTextEditorFileName === undefined || currentScrollTextEditorFileName === '') {
+            currentScrollTextEditorFileName = textEditor.document.fileName;
+        }
+        if (clearCurrentScrollTextEditorTask !== null) {
+            clearTimeout(clearCurrentScrollTextEditorTask);
+            clearCurrentScrollTextEditorTask = null;
+        }
+        clearCurrentScrollTextEditorTask = setTimeout(() => { currentScrollTextEditorFileName = ''; }, 500);
+
+        // If the current editor is different from the current scroller, ignore the event
+        if (textEditor.document.fileName !== currentScrollTextEditorFileName) {
+            return;
+        }
+
         // If not date is present on the first or last line displayed in the current text editor, skip this search
         if (dateTimeFirstLine === null || dateTimeLastLine === null) {
             console.log(referenceDocument.lineAt(visibleRanges[0].start).text);
@@ -93,14 +110,7 @@ export function activate(context: vscode.ExtensionContext) {
         console.log("----------------------------------------------");
         vscode.window.visibleTextEditors.forEach(otherTextEditor => {
             // First, skip the current text editor on which the scroll event was triggered
-            if (otherTextEditor === referenceTextEditor) {
-                console.log("Skipping text editor where the scroll originates from");
-                return;
-            }
-            // Then, skip the text editors where the scroll has been forced on by this very function
-            if (ignoreScrollTextEditor.indexOf(otherTextEditor.document.fileName) !== -1) {
-                delete ignoreScrollTextEditor[ignoreScrollTextEditor.indexOf(otherTextEditor.document.fileName)];
-                console.log("Skipping text editor where the scroll was forced on");
+            if (otherTextEditor === referenceTextEditor || otherTextEditor.document.fileName === currentScrollTextEditorFileName) {
                 return;
             }
 
