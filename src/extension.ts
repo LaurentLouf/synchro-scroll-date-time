@@ -50,32 +50,22 @@ export function activate(context: vscode.ExtensionContext) {
 	const disposableOpenLogsSameDate = vscode.commands.registerCommand('log-synchro-scroll.openLogsSameDate', () => {
 		// The code you place here will be executed every time your command is executed
 		const editor = vscode.window.activeTextEditor;
-		console.log(editor?.document.fileName);
+        if(editor === undefined)
+        {
+            return;
+        }
 
-		// Get the date in the filename
-		const regexDateFileName = new RegExp("[0-9]{2}_[0-9]{2}_[0-9]{4}");
-		let match = editor?.document.fileName.match(regexDateFileName);
-		if (match === null) {
-			return;
-		}
-		let date = match[0];
-		console.log("Date extracted from fileName " + editor?.document.fileName + " : " + date)
+        console.log(editor?.document.fileName);
 
-		let files = editor?.workspace.findFiles("**/*" + date + "*.log");
-
-
-		// Get all files containing that date in their filename
-
-
-		let filePath: string;
-		var openPath = vscode.Uri.parse("file:///" + filePath); //A request file path
-		vscode.workspace.openTextDocument(openPath).then(doc => {
-			vscode.window.showTextDocument(doc);
-		});
-
-	});
-
-	context.subscriptions.push(disposableOpenLogsSameDate);
+        // Get all files containing that date in their filename
+        let files = vscode.workspace.findFiles("**/LOG_*.{txt}");
+        let dateTimeReference = extractDateTime(editor.document.fileName);
+        if (dateTimeReference === null)
+        {
+            return ;
+        }
+        files.then(filterFilesCloseInTime(dateTimeReference));
+    });
 }
 
 // This method is called when your extension is deactivated
