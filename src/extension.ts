@@ -6,8 +6,20 @@ const path = require('node:path');
 
 const thresholdSameSessionMS = 5 * 60 * 1000; // 5 minutes
 
+
 function extractDateTimeFromFileName(stringWithDateTime: string) {
     const regexDateTime = new RegExp("(?<day>[0-9]{2})_(?<month>[0-9]{2})_(?<year>[0-9]{4})_(?<hour>[0-9]{2})_(?<minute>[0-9]{2})_(?<second>[0-9]{2})");
+    let match = stringWithDateTime.match(regexDateTime);
+    if (match !== null && match !== undefined && match.groups !== null && match.groups !== undefined) {
+        let dateTime = new Date(Number(match.groups.year), Number(match.groups.month), Number(match.groups.day), Number(match.groups.hour), Number(match.groups.minute), Number(match.groups.second));
+        return dateTime;
+    } else {
+        return null;
+    }
+}
+
+function extractDateTimeFromLogLine(stringWithDateTime: string) {
+    const regexDateTime = new RegExp("^(?<day>[0-9]{2})/(?<month>[0-9]{2})/(?<year>[0-9]{4});(?<hour>[0-9]{2}):(?<minute>[0-9]{2}):(?<second>[0-9]{2})");
     let match = stringWithDateTime.match(regexDateTime);
     if (match !== null && match !== undefined && match.groups !== null && match.groups !== undefined) {
         let dateTime = new Date(Number(match.groups.year), Number(match.groups.month), Number(match.groups.day), Number(match.groups.hour), Number(match.groups.minute), Number(match.groups.second));
@@ -37,6 +49,7 @@ function filterFilesCloseInTime(dateTimeReference: Date) {
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
+    let ignoreScrollTextEditor: string[] = [];
 
     // Use the console to output diagnostic information (console.log) and errors (console.error)
     // This line of code will only be executed once when your extension is activated
@@ -65,7 +78,63 @@ export function activate(context: vscode.ExtensionContext) {
 
 
     const disposableScrollEvent = vscode.window.onDidChangeTextEditorVisibleRanges(({ textEditor, visibleRanges }) => {
-        console.log(visibleRanges);
+        console.log("----------------------------------------------");
+        let referenceTextEditor = textEditor;
+        let referenceDocument = referenceTextEditor.document;
+        let dateTimeFirstLine = extractDateTimeFromLogLine(referenceDocument.lineAt(visibleRanges[0].start).text);
+        let dateTimeLastLine = extractDateTimeFromLogLine(referenceDocument.lineAt(visibleRanges[0].end).text);
+
+        // If not date is present on the first or last line displayed in the current text editor, skip this search
+        if (dateTimeFirstLine === null || dateTimeLastLine === null) {
+            console.log(referenceDocument.lineAt(visibleRanges[0].start).text);
+            console.log(referenceDocument.lineAt(visibleRanges[0].end).text);
+            console.log("No date/time found on the first/last lines displayed on screen, skipping");
+            return;
+        }
+
+        // Iterate through text editors visible
+        vscode.window.visibleTextEditors.forEach(otherTextEditor => {
+            // First, skip the current text editor on which the scroll event was triggered
+            if (otherTextEditor === referenceTextEditor) {
+                console.log("Skipping text editor where the scroll originates from");
+                return;
+            }
+            // Then, skip the text editors where the scroll has been forced on by this very function
+            if (ignoreScrollTextEditor.indexOf(otherTextEditor.document.fileName) !== -1) {
+                delete ignoreScrollTextEditor[ignoreScrollTextEditor.indexOf(otherTextEditor.document.fileName)];
+                console.log("Skipping text editor where the scroll was forced on");
+                return;
+            }
+
+            let otherDocument = otherTextEditor.document;
+
+            // Search the line with the closest date/time to the first line of the editor where the scroll hapened
+            let closestLineIndex: number = -1;
+            let closestLineTimeDifference = Infinity;
+            for (let iLine: number = 0; iLine < otherDocument.lineCount; iLine++) {
+                const line = otherDocument.lineAt(iLine);
+                let dateTimeLine = extractDateTimeFromLogLine(line.text);
+                if (dateTimeLine !== null) {
+                    if (Math.abs(dateTimeFirstLine.valueOf() - dateTimeLine.valueOf()) < closestLineTimeDifference) {
+                        closestLineTimeDifference = Math.abs(dateTimeFirstLine.valueOf() - dateTimeLine.valueOf()) / 1000;
+                        closestLineIndex = iLine;
+                    }
+                }
+            }
+
+            console.log("Editor with document \" " + otherDocument.fileName + "\" open : closestLineIndex = " + closestLineIndex + ", closestTimeDifference = " + closestLineTimeDifference + "s");
+
+            // If the search did yield something, scroll the current editor
+            if (closestLineIndex !== -1) {
+                ignoreScrollTextEditor.push(otherTextEditor.document.fileName);
+                let positionStart = new vscode.Position(closestLineIndex, 0);
+                let positionEnd = new vscode.Position(closestLineIndex + (otherTextEditor.visibleRanges[0].end.line - otherTextEditor.visibleRanges[0].start.line), 0);
+                let newRange = new vscode.Range(positionStart, positionEnd);
+                otherTextEditor.revealRange(newRange);
+            }
+
+        });
+        // scrolledEditor.revealRange( range, vscode.TextEditorRevealType.AtTop);
     });
 
 
