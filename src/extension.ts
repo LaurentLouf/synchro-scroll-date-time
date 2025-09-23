@@ -2,6 +2,7 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
 
+const path = require('node:path');
 
 const thresholdSameSessionMS = 5 * 60 *1000; // 5 minutes
 
