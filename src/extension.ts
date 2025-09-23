@@ -52,8 +52,6 @@ export function activate(context: vscode.ExtensionContext) {
     let ignoreScrollTextEditor: string[] = [];
 
     // Use the console to output diagnostic information (console.log) and errors (console.error)
-    // This line of code will only be executed once when your extension is activated
-    console.log('Congratulations, your extension "log-synchro-scroll" is now active!');
 
     // The command has been defined in the package.json file
     // Now provide the implementation of the command with registerCommand
@@ -78,7 +76,6 @@ export function activate(context: vscode.ExtensionContext) {
 
 
     const disposableScrollEvent = vscode.window.onDidChangeTextEditorVisibleRanges(({ textEditor, visibleRanges }) => {
-        console.log("----------------------------------------------");
         let referenceTextEditor = textEditor;
         let referenceDocument = referenceTextEditor.document;
         let dateTimeFirstLine = extractDateTimeFromLogLine(referenceDocument.lineAt(visibleRanges[0].start).text);
@@ -93,6 +90,7 @@ export function activate(context: vscode.ExtensionContext) {
         }
 
         // Iterate through text editors visible
+        console.log("----------------------------------------------");
         vscode.window.visibleTextEditors.forEach(otherTextEditor => {
             // First, skip the current text editor on which the scroll event was triggered
             if (otherTextEditor === referenceTextEditor) {
@@ -108,7 +106,7 @@ export function activate(context: vscode.ExtensionContext) {
 
             let otherDocument = otherTextEditor.document;
 
-            // Search the line with the closest date/time to the first line of the editor where the scroll hapened
+            // Search the line with the closest date/time to the first line of the editor where the scroll happened
             let closestLineIndex: number = -1;
             let closestLineTimeDifference = Infinity;
             for (let iLine: number = 0; iLine < otherDocument.lineCount; iLine++) {
@@ -122,19 +120,19 @@ export function activate(context: vscode.ExtensionContext) {
                 }
             }
 
-            console.log("Editor with document \" " + otherDocument.fileName + "\" open : closestLineIndex = " + closestLineIndex + ", closestTimeDifference = " + closestLineTimeDifference + "s");
-
             // If the search did yield something, scroll the current editor
             if (closestLineIndex !== -1) {
                 ignoreScrollTextEditor.push(otherTextEditor.document.fileName);
                 let positionStart = new vscode.Position(closestLineIndex, 0);
                 let positionEnd = new vscode.Position(closestLineIndex + (otherTextEditor.visibleRanges[0].end.line - otherTextEditor.visibleRanges[0].start.line), 0);
+
+                console.log("Scrolling " + otherTextEditor.document.fileName + " at " + positionStart.line + " -> " + positionEnd.line);
+
                 let newRange = new vscode.Range(positionStart, positionEnd);
                 otherTextEditor.revealRange(newRange);
             }
 
         });
-        // scrolledEditor.revealRange( range, vscode.TextEditorRevealType.AtTop);
     });
 
 
