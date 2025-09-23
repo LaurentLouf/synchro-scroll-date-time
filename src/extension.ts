@@ -126,13 +126,19 @@ export function activate(context: vscode.ExtensionContext) {
                 }
             }
 
-            // If the search did yield something, scroll the current editor
             if (closestLineIndex !== -1) {
+                // If the search did yield something, make sure we display the first line of a block with the same date
+                let dateBlock = extractDateTimeFromLogLine(otherTextEditor.document.lineAt(closestLineIndex).text);
+                for (let iLine: number = closestLineIndex - 1; iLine > 0; iLine--) {
+                    if (extractDateTimeFromLogLine(otherTextEditor.document.lineAt(iLine).text) === dateBlock) {
+                        closestLineIndex = iLine;
+                    }
+                }
+
+                // Scroll to the position found
                 let positionStart = new vscode.Position(closestLineIndex, 0);
                 let positionEnd = new vscode.Position(closestLineIndex + (otherTextEditor.visibleRanges[0].end.line - otherTextEditor.visibleRanges[0].start.line), 0);
-
                 console.log("Scrolling " + otherTextEditor.document.fileName + " at " + positionStart.line + " -> " + positionEnd.line);
-
                 let newRange = new vscode.Range(positionStart, positionEnd);
                 otherTextEditor.revealRange(newRange, vscode.TextEditorRevealType.AtTop);
             }
