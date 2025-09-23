@@ -139,7 +139,7 @@ export function activate(context: vscode.ExtensionContext) {
                 console.log("Scrolling " + otherTextEditor.document.fileName + " at " + positionStart.line + " -> " + positionEnd.line);
 
                 let newRange = new vscode.Range(positionStart, positionEnd);
-                otherTextEditor.revealRange(newRange);
+                otherTextEditor.revealRange(newRange, vscode.TextEditorRevealType.AtTop);
             }
 
         });
