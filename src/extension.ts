@@ -52,6 +52,7 @@ function filterFilesCloseInTime(dateTimeReference: Date) {
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
     // Use the console to output diagnostic information (console.log) and errors (console.error)
+    console.log("Welcome to the Synchro Scroll extension. Note that this extension works best when Breadcrumbs and Sticky Scroll are deactivated");
 
     // The command has been defined in the package.json file
     // Now provide the implementation of the command with registerCommand
