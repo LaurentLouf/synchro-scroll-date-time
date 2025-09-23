@@ -64,7 +64,13 @@ export function activate(context: vscode.ExtensionContext) {
     });
 
 
+    const disposableScrollEvent = vscode.window.onDidChangeTextEditorVisibleRanges(({ textEditor, visibleRanges }) => {
+        console.log(visibleRanges);
+    });
+
+
     context.subscriptions.push(disposableOpenLogsSameDate);
+    context.subscriptions.push(disposableScrollEvent);
 }
 
 // This method is called when your extension is deactivated
