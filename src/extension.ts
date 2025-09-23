@@ -108,7 +108,7 @@ export function activate(context: vscode.ExtensionContext) {
         console.log("----------------------------------------------");
         vscode.window.visibleTextEditors.forEach(otherTextEditor => {
             // First, skip the current text editor on which the scroll event was triggered
-            if (otherTextEditor === referenceTextEditor || otherTextEditor.document.fileName === currentScrollTextEditorFileName) {
+            if (otherTextEditor === referenceTextEditor) {
                 return;
             }
 
