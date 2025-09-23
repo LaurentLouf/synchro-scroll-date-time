@@ -2,6 +2,39 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
 
+
+const thresholdSameSessionMS = 5 * 60 *1000; // 5 minutes
+
+function extractDateTime(stringWithDateTime: string) {
+	const regexDateTime = new RegExp("(?<day>[0-9]{2})_(?<month>[0-9]{2})_(?<year>[0-9]{4})_(?<hour>[0-9]{2})_(?<minute>[0-9]{2})_(?<second>[0-9]{2})");
+	let match = stringWithDateTime.match(regexDateTime);
+	if (match !== null && match !== undefined && match.groups !== null && match.groups !== undefined) {
+		let dateTime = new Date(Number(match.groups.year), Number(match.groups.month), Number(match.groups.day), Number(match.groups.hour), Number(match.groups.minute), Number(match.groups.second));
+		return dateTime;
+	} else {
+		return null;
+	}
+}
+
+function filterFilesCloseInTime(dateTimeReference: Date) {
+	return (files: vscode.Uri[]) => {
+		files.forEach(fileUri => {
+			let dateTimeFile = extractDateTime(fileUri.path);
+            if ( dateTimeFile === null )
+            {
+                console.log("File " + fileUri.path + " does not contain a date in its file name, skipped");
+                return;
+            }
+
+            if( Math.abs(dateTimeReference.valueOf() - dateTimeFile.valueOf() ) < thresholdSameSessionMS )
+            {
+			    console.log(fileUri.path + " OK");
+                vscode.workspace.openTextDocument(fileUri).then(doc => vscode.window.showTextDocument(doc));
+            }
+        });
+	};
+}
+
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
