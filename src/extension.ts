@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const thresholdSameSessionMS = 5 * 60 * 1000; // 5 minutes
 
-function extractDateTime(stringWithDateTime: string) {
+function extractDateTimeFromFileName(stringWithDateTime: string) {
     const regexDateTime = new RegExp("(?<day>[0-9]{2})_(?<month>[0-9]{2})_(?<year>[0-9]{4})_(?<hour>[0-9]{2})_(?<minute>[0-9]{2})_(?<second>[0-9]{2})");
     let match = stringWithDateTime.match(regexDateTime);
     if (match !== null && match !== undefined && match.groups !== null && match.groups !== undefined) {
@@ -20,7 +20,7 @@ function extractDateTime(stringWithDateTime: string) {
 function filterFilesCloseInTime(dateTimeReference: Date) {
     return (files: vscode.Uri[]) => {
         files.forEach(fileUri => {
-            let dateTimeFile = extractDateTime(fileUri.path);
+            let dateTimeFile = extractDateTimeFromFileName(fileUri.path);
             if (dateTimeFile === null) {
                 console.log("File " + fileUri.path + " does not contain a date in its file name, skipped");
                 return;
@@ -56,7 +56,7 @@ export function activate(context: vscode.ExtensionContext) {
 
         // Get all files containing that date in their filename
         let files = vscode.workspace.findFiles("**/LOG_*.{txt}");
-        let dateTimeReference = extractDateTime(editor.document.fileName);
+        let dateTimeReference = extractDateTimeFromFileName(editor.document.fileName);
         if (dateTimeReference === null) {
             return;
         }
