@@ -33,6 +33,8 @@ function extractDateTimeFromLogLine(stringWithDateTime: string) {
 
 function filterFilesCloseInTime(dateTimeReference: Date) {
     return (files: vscode.Uri[]) => {
+        let filesWithinThreshold: string[] = [];
+
         files.forEach(fileUri => {
             let dateTimeFile = extractDateTimeFromFileName(fileUri.path);
             if (dateTimeFile === null) {
@@ -41,10 +43,11 @@ function filterFilesCloseInTime(dateTimeReference: Date) {
             }
 
             if (Math.abs(dateTimeReference.valueOf() - dateTimeFile.valueOf()) < thresholdSameSessionMS) {
-                console.log(fileUri.path + " OK");
-                vscode.workspace.openTextDocument(fileUri).then(doc => vscode.window.showTextDocument(doc));
+                filesWithinThreshold.push(fileUri.path);
             }
         });
+
+        return filesWithinThreshold;
     };
 }
 
@@ -67,12 +70,30 @@ export function activate(context: vscode.ExtensionContext) {
         console.log(editor?.document.fileName);
 
         // Get all files containing that date in their filename
-        let files = vscode.workspace.findFiles("**/LOG_*.{txt}");
+        let files = vscode.workspace.findFiles("**/LOG_*.{txt}", path.basename(editor.document.fileName));
         let dateTimeReference = extractDateTimeFromFileName(editor.document.fileName);
         if (dateTimeReference === null) {
             return;
         }
-        files.then(filterFilesCloseInTime(dateTimeReference));
+        files.then((fileList) => {
+            let filesWithinThreshold = filterFilesCloseInTime(dateTimeReference)(fileList);
+            let filePickerOptions: vscode.QuickPickItem[] = [];
+            filesWithinThreshold.forEach(filePath => {
+                filePickerOptions.push({ "label": path.basename(filePath), "description": filePath });
+            });
+            vscode.window.showQuickPick(filePickerOptions, { "canPickMany": true }).then((filesSelected) => {
+                if (filesSelected === undefined) {
+                    return;
+                }
+                console.log(filesSelected);
+
+                filesSelected.forEach(file => {
+                    if (file.description !== undefined) {
+                        vscode.workspace.openTextDocument(file.description).then(doc => vscode.window.showTextDocument(doc, vscode.ViewColumn.Beside));
+                    }
+                });
+            });
+        });
     });
 
 
