@@ -17,9 +17,23 @@
     "commands": [
       {
         "command": "log-synchro-scroll.openLogsSameDate",
-        "title": "Open logs with the same date"
+        "title": "Open logs with the same date",
+        "category": "Synchro scroll date/time"
       }
     ]
+  },
+  "publisher": "laurent-louf",
+  "author": {
+    "name": "Laurent Louf"
+  },
+  "license": "AGPLv3",
+  "homepage": "https://github.com/LaurentLouf/synchro-scroll-date-time",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LaurentLouf/synchro-scroll-date-time"
+  },
+  "bugs": {
+    "url": "https://github.com/LaurentLouf/synchro-scroll-date-time/issues"
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

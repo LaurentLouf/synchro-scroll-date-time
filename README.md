@@ -1,6 +1,6 @@
-# log-synchro-scroll README
+# Synchro scroll based on date/time extension for VSCode
 
-This is the README for your extension "log-synchro-scroll". After writing up a brief description, we recommend including the following sections.
+This extension allows to synchronize the scroll between multiple files, for example opened in split view, based on the date and time found on each line of those files. It is aimed to help tracking events accross log files.
 
 ## Features
 
